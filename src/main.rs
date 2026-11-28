@@ -161,13 +161,15 @@ async fn main() {
 
                     data.plants[selected_biome][index] = Some(Plant::new(kind))
                 }
-
-                if let Some(plant) = &mut data.plants[selected_biome][index] {
-                    if ui.button(None, "Faire pousser") {
-                        plant.grow();
-                    }
-                }
             });
+        }
+
+        for biome in &mut data.plants {
+            for plant in biome {
+                if let Some(plant) = plant {
+                    plant.update();
+                }
+            }
         }
 
         music_player.update();
@@ -206,10 +208,10 @@ async fn main() {
 }
 
 fn is_in_bounding_box(plant_position: &Vec2, x: f32, y: f32) -> bool {
-    let plant_right = plant_position.x;
-    let plant_top = plant_position.y;
-    let plant_left = plant_right + 192.0;
-    let plant_bottom = plant_top + 256.0;
+    let plant_right = plant_position.x + 32.0;
+    let plant_top = plant_position.y + 128.0;
+    let plant_left = plant_right + 128.0;
+    let plant_bottom = plant_top + 128.0;
 
     plant_right < x && x < plant_left && plant_top < y && y < plant_bottom
 }
