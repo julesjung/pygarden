@@ -6,7 +6,7 @@ use kira::sound::{FromFileError, PlaybackState};
 use kira::{AudioManager, AudioManagerSettings, DefaultBackend};
 
 pub struct MusicPlayer {
-    playlist: [&'static [u8]; 5],
+    playlist: [&'static [u8]; 4],
     current_song: usize,
     manager: AudioManager,
     handle: StreamingSoundHandle<FromFileError>,
@@ -31,7 +31,6 @@ impl MusicPlayer {
                 env!("OUT_DIR"),
                 "/music/par_dela_lhorizon_qui_nous_separe.ogg"
             )),
-            include_bytes!(concat!(env!("OUT_DIR"), "/music/bonus.ogg")),
         ];
 
         shuffle(&mut playlist);
