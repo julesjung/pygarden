@@ -11,6 +11,8 @@ pub struct Assets {
     pub background: Texture2D,
     pub placements: [Texture2D; 3],
     pub plant_textures: [Texture2D; 12],
+    pub progress_bar_texture: Texture2D,
+    pub font: Font,
 }
 
 impl Assets {
@@ -74,12 +76,16 @@ impl Assets {
             load!(texture2d "../assets/plants/baobab.png"),
         ];
 
+        let progress_bar_texture = load!(texture2d "../assets/progress_bar.png");
+
         let font = load!(font "../assets/fonts/dohyeon-regular.ttf");
 
         Assets {
             placements,
             plant_textures,
             background,
+            progress_bar_texture,
+            font,
         }
     }
 }

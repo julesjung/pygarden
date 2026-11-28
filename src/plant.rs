@@ -1,3 +1,5 @@
+use std::time::{Duration, SystemTime};
+
 use macroquad::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -5,6 +7,36 @@ use crate::resources::Assets;
 
 const PLANT_WIDTH: f32 = 192.0;
 const PLANT_HEIGHT: f32 = 256.0;
+
+const GROWTH_TIMES: [Duration; 12] = [
+    Duration::from_secs(5),
+    Duration::from_secs(60),
+    Duration::from_secs(900),
+    Duration::from_secs(3600),
+    Duration::from_secs(7200),
+    Duration::from_secs(21600),
+    Duration::from_secs(43200),
+    Duration::from_secs(86400),
+    Duration::from_secs(172800),
+    Duration::from_secs(259200),
+    Duration::from_secs(432000),
+    Duration::from_secs(604800),
+];
+
+const PRODUCTION_TIMES: [Duration; 12] = [
+    Duration::from_secs(60),
+    Duration::from_secs(120),
+    Duration::from_secs(1800),
+    Duration::from_secs(3600),
+    Duration::from_secs(5400),
+    Duration::from_secs(7200),
+    Duration::from_secs(7200),
+    Duration::from_secs(10800),
+    Duration::from_secs(14400),
+    Duration::from_secs(21600),
+    Duration::from_secs(21600),
+    Duration::from_secs(25200),
+];
 
 #[repr(usize)]
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
@@ -35,6 +67,8 @@ enum Growth {
 pub struct Plant {
     kind: PlantKind,
     growth: Growth,
+    since: SystemTime,
+    progress: f32,
 }
 
 impl Plant {
@@ -42,6 +76,32 @@ impl Plant {
         Plant {
             kind,
             growth: Growth::Sprout,
+            since: SystemTime::now(),
+            progress: 0.0,
+        }
+    }
+
+    pub fn update(&mut self) {
+        if let Ok(elasped) = self.since.elapsed() {
+            if let Growth::Sprout = self.growth {
+                self.progress = elasped.div_duration_f32(GROWTH_TIMES[self.kind as usize]);
+
+                if self.progress >= 1.0 {
+                    self.since += GROWTH_TIMES[self.kind as usize];
+                    self.grow();
+                }
+            }
+
+            if let Growth::NoLeaves = self.growth {
+                self.progress = elasped.div_duration_f32(PRODUCTION_TIMES[self.kind as usize]);
+
+                if self.progress >= 1.0 {
+                    self.since += PRODUCTION_TIMES[self.kind as usize];
+                    self.grow();
+                }
+            }
+        } else {
+            self.since = SystemTime::now()
         }
     }
 
@@ -76,5 +136,8 @@ impl Plant {
                 ..Default::default()
             },
         );
+
+        draw_texture(&assets.progress_bar_texture, x, y, WHITE);
+        draw_rectangle(x + 42.0, y + 242.0, self.progress * 92.0, 4.0, WHITE);
     }
 }
