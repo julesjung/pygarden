@@ -5,6 +5,7 @@ mod data;
 mod plant;
 mod resources;
 
+use directories::ProjectDirs;
 use macroquad::prelude::*;
 use macroquad::ui::{hash, root_ui, widgets};
 
@@ -74,7 +75,17 @@ async fn main() {
 
     let assets = Assets::load().await;
 
-    let mut data = Data::load();
+    #[cfg(target_os = "windows")]
+    let project_dirs = ProjectDirs::from("com", "Jules Jung", "PyGarden").unwrap();
+
+    #[cfg(not(target_os = "windows"))]
+    let project_dirs = ProjectDirs::from("com", "julesjung", "pygarden").unwrap();
+
+    let data_dir = project_dirs.data_dir();
+    std::fs::create_dir_all(data_dir).unwrap();
+    let save_path = data_dir.join("game.json");
+
+    let mut data = Data::load(&save_path);
 
     let mut music_player = MusicPlayer::new();
 
@@ -100,10 +111,10 @@ async fn main() {
                 .titlebar(true)
                 .ui(&mut *root_ui(), |ui| {
                     if ui.button(None, "Charger") {
-                        data = Data::load();
+                        data = Data::load(&save_path);
                     }
                     if ui.button(None, "Enregistrer") {
-                        data.save().unwrap();
+                        data.save(&save_path).unwrap();
                     }
 
                     ui.tree_node(hash!(), "Caméra", |ui| {
