@@ -143,7 +143,7 @@ impl Plant {
         };
 
         draw_texture_ex(
-            &texture,
+            texture,
             x,
             y,
             color,
