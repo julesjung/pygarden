@@ -34,7 +34,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: macos
-          path: target/release/bundle/dmg/PyGarden.dmg
+          path: target/release/bundle/osx/PyGarden.app
 
   bundle-windows:
     runs-on: windows-latest
