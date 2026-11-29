@@ -4,10 +4,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::plant::Plant;
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 pub struct Data {
     pub leaves: u64,
     pub plants: [[Option<Plant>; 8]; 3],
+}
+
+impl Default for Data {
+    fn default() -> Self {
+        Data {
+            leaves: 100,
+            plants: [const { [const { None }; 8] }; 3],
+        }
+    }
 }
 
 impl Data {

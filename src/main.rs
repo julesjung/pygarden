@@ -25,6 +25,10 @@ const PLANT_POSITIONS: [Vec2; 8] = [
     vec2(704.0, 320.0),
 ];
 
+const PLANT_PRICES: [u64; 12] = [
+    100, 300, 3000, 10000, 50000, 200000, 500000, 1250000, 5000000, 20000000, 100000000, 1000000000,
+];
+
 fn window_conf() -> Conf {
     Conf {
         window_title: String::from("PyGarden"),
@@ -162,17 +166,20 @@ async fn main() {
                     _ => (),
                 };
 
-                if ui.button(None, "Planter") {
-                    let kind = unsafe {
-                        std::mem::transmute(match selected_biome {
-                            0 => selected_plant_types.0,
-                            1 => 4 + selected_plant_types.1,
-                            2 => 8 + selected_plant_types.2,
-                            _ => 0,
-                        })
-                    };
+                let kind = unsafe {
+                    std::mem::transmute(match selected_biome {
+                        0 => selected_plant_types.0,
+                        1 => 4 + selected_plant_types.1,
+                        2 => 8 + selected_plant_types.2,
+                        _ => 0,
+                    })
+                };
 
-                    data.plants[selected_biome][index] = Some(Plant::new(kind))
+                if ui.button(None, PLANT_PRICES[kind as usize].to_string()) {
+                    if let Some(new_count) = data.leaves.checked_sub(PLANT_PRICES[kind as usize]) {
+                        data.plants[selected_biome][index] = Some(Plant::new(kind));
+                        data.leaves = new_count;
+                    }
                 }
             });
         }
@@ -204,13 +211,20 @@ async fn main() {
             }
 
             if is_mouse_button_pressed(MouseButton::Left) {
-                if selected_plant != hovered_plant {
+                let ready = hovered_plant
+                    .and_then(|index| data.plants[selected_biome][index].as_mut())
+                    .filter(|plant| plant.ready());
+
+                if let Some(plant) = ready {
+                    data.leaves += plant.harvest();
+                } else {
                     selected_plant = hovered_plant;
 
-                    if let Some(selected) = selected_plant {
-                        let window_position = PLANT_POSITIONS[selected] + vec2(0.0, 256.0);
-
-                        root_ui().move_window(plant_window_id, window_position);
+                    if let Some(index) = hovered_plant {
+                        root_ui().move_window(
+                            plant_window_id,
+                            PLANT_POSITIONS[index] + vec2(0.0, 256.0),
+                        );
                     }
                 }
             }

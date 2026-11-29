@@ -38,6 +38,10 @@ const PRODUCTION_TIMES: [Duration; 12] = [
     Duration::from_secs(25200),
 ];
 
+const HARVEST_YIELDS: [u64; 12] = [
+    100, 500, 4500, 10000, 35000, 150000, 300000, 1000000, 3000000, 15000000, 60000000, 100000000,
+];
+
 #[repr(usize)]
 #[derive(Debug, Clone, Copy, Deserialize, Serialize)]
 pub enum PlantKind {
@@ -68,7 +72,7 @@ pub struct Plant {
     kind: PlantKind,
     growth: Growth,
     since: SystemTime,
-    progress: f32,
+    progress: Option<f32>,
 }
 
 impl Plant {
@@ -77,27 +81,32 @@ impl Plant {
             kind,
             growth: Growth::Sprout,
             since: SystemTime::now(),
-            progress: 0.0,
+            progress: Some(0.0),
         }
     }
 
     pub fn update(&mut self) {
         if let Ok(elasped) = self.since.elapsed() {
             if let Growth::Sprout = self.growth {
-                self.progress = elasped.div_duration_f32(GROWTH_TIMES[self.kind as usize]);
+                let progress = elasped.div_duration_f32(GROWTH_TIMES[self.kind as usize]);
 
-                if self.progress >= 1.0 {
+                if progress >= 1.0 {
                     self.since += GROWTH_TIMES[self.kind as usize];
                     self.grow();
+                } else {
+                    self.progress = Some(progress)
                 }
             }
 
             if let Growth::NoLeaves = self.growth {
-                self.progress = elasped.div_duration_f32(PRODUCTION_TIMES[self.kind as usize]);
+                let progress = elasped.div_duration_f32(PRODUCTION_TIMES[self.kind as usize]);
 
-                if self.progress >= 1.0 {
+                if progress >= 1.0 {
                     self.since += PRODUCTION_TIMES[self.kind as usize];
                     self.grow();
+                    self.progress = None;
+                } else {
+                    self.progress = Some(progress);
                 }
             }
         } else {
@@ -111,6 +120,18 @@ impl Plant {
             Growth::NoLeaves => Growth::FullyGrown,
             Growth::FullyGrown => Growth::FullyGrown,
         };
+    }
+
+    pub fn harvest(&mut self) -> u64 {
+        self.growth = Growth::NoLeaves;
+        self.since = SystemTime::now();
+        self.progress = Some(0.0);
+
+        HARVEST_YIELDS[self.kind as usize]
+    }
+
+    pub fn ready(&self) -> bool {
+        matches!(self.growth, Growth::FullyGrown)
     }
 
     pub fn draw(&self, assets: &Assets, x: f32, y: f32, hovered: bool) {
@@ -137,7 +158,9 @@ impl Plant {
             },
         );
 
-        draw_texture(&assets.progress_bar_texture, x, y, WHITE);
-        draw_rectangle(x + 42.0, y + 242.0, self.progress * 92.0, 4.0, WHITE);
+        if let Some(progress) = self.progress {
+            draw_texture(&assets.progress_bar_texture, x, y, WHITE);
+            draw_rectangle(x + 42.0, y + 242.0, progress * 92.0, 4.0, WHITE);
+        }
     }
 }
