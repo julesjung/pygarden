@@ -105,6 +105,8 @@ async fn main() {
             };
         }
 
+        draw_leaf_counter(&assets, data.leaves);
+
         if editor {
             widgets::Window::new(hash!(), vec2(768.0, 0.0), vec2(256.0, 512.0))
                 .label("BABOAB")
@@ -236,4 +238,21 @@ fn draw_placement(assets: &Assets, biome: usize, x: f32, y: f32, hovered: bool) 
     };
 
     draw_texture(&texture, x, y, color);
+}
+
+fn draw_leaf_counter(assets: &Assets, count: u64) {
+    draw_texture(&assets.leaf_counter, 832.0, 0.0, WHITE);
+
+    let count = count.to_string();
+    let size = measure_text(&count, Some(&assets.font), 26, 1.0);
+    draw_text_ex(
+        &count,
+        1010.0 - size.width,
+        23.5 + size.height / 2.0,
+        TextParams {
+            font: Some(&assets.font),
+            font_size: 26,
+            ..Default::default()
+        },
+    );
 }

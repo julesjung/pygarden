@@ -12,6 +12,7 @@ pub struct Assets {
     pub placements: [Texture2D; 3],
     pub plant_textures: [Texture2D; 12],
     pub progress_bar_texture: Texture2D,
+    pub leaf_counter: Texture2D,
     pub font: Font,
 }
 
@@ -77,6 +78,7 @@ impl Assets {
         ];
 
         let progress_bar_texture = load!(texture2d "../assets/progress_bar.png");
+        let leaf_counter = load!(texture2d "../assets/leaf_counter.png");
 
         let font = load!(font "../assets/fonts/dohyeon-regular.ttf");
 
@@ -85,6 +87,7 @@ impl Assets {
             plant_textures,
             background,
             progress_bar_texture,
+            leaf_counter,
             font,
         }
     }
