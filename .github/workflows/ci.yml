@@ -26,6 +26,7 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev pkg-config
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --all-features --keep-going -- -D warnings
       - run: cargo build --all-targets --all-features
