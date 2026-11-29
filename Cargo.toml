@@ -8,6 +8,10 @@ name = "PyGarden"
 identifier = "com.julesjung.pygarden"
 icon = ["assets/icon@2x.png"]
 
+[[bin]]
+name = "PyGarden"
+path = "src/main.rs"
+
 [dependencies]
 directories = "6.0.0"
 fastrand = "2.5.0"
