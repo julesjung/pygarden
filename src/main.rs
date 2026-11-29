@@ -13,7 +13,7 @@ use macroquad::ui::{Skin, hash, root_ui, widgets};
 
 use crate::audio::MusicPlayer;
 use crate::data::Data;
-use crate::plant::Plant;
+use crate::plant::{Plant, PlantKind};
 use crate::resources::{Assets, ICON};
 
 const PLANT_POSITIONS: [Vec2; 8] = [
@@ -138,7 +138,7 @@ async fn main() {
 
         if show_exit_dialog {
             widgets::Window::new(hash!(), vec2(412.0, 349.0), vec2(220.0, 70.0)).ui(
-                &mut *root_ui(),
+                &mut root_ui(),
                 |ui| {
                     ui.label(None, "Voulez-vous vraiment quitter ?");
                     ui.separator();
@@ -186,7 +186,7 @@ async fn main() {
                     _ => (),
                 };
 
-                let kind = unsafe {
+                let kind: PlantKind = unsafe {
                     std::mem::transmute(match selected_biome {
                         0 => selected_plant_types.0,
                         1 => 4 + selected_plant_types.1,
@@ -195,20 +195,18 @@ async fn main() {
                     })
                 };
 
-                if ui.button(None, PLANT_PRICES[kind as usize].to_string()) {
-                    if let Some(new_count) = data.leaves.checked_sub(PLANT_PRICES[kind as usize]) {
-                        data.plants[selected_biome][index] = Some(Plant::new(kind));
-                        data.leaves = new_count;
-                    }
+                if ui.button(None, PLANT_PRICES[kind as usize].to_string())
+                    && let Some(new_count) = data.leaves.checked_sub(PLANT_PRICES[kind as usize])
+                {
+                    data.plants[selected_biome][index] = Some(Plant::new(kind));
+                    data.leaves = new_count;
                 }
             });
         }
 
         for biome in &mut data.plants {
-            for plant in biome {
-                if let Some(plant) = plant {
-                    plant.update();
-                }
+            for plant in biome.iter_mut().flatten() {
+                plant.update();
             }
         }
 
@@ -291,7 +289,7 @@ fn draw_placement(assets: &Assets, biome: usize, x: f32, y: f32, hovered: bool) 
         true => Color::from_rgba(255, 200, 200, 255),
     };
 
-    draw_texture(&texture, x, y, color);
+    draw_texture(texture, x, y, color);
 }
 
 fn draw_leaf_counter(assets: &Assets, count: u64) {
