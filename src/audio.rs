@@ -15,22 +15,10 @@ pub struct MusicPlayer {
 impl MusicPlayer {
     pub fn new() -> Self {
         let mut playlist: [&[u8]; _] = [
-            include_bytes!(concat!(
-                env!("OUT_DIR"),
-                "/music/les_feuilles_mortes_racontent_une_histoire.ogg"
-            )),
-            include_bytes!(concat!(
-                env!("OUT_DIR"),
-                "/music/sommes_nous_suffisament_vivants.ogg"
-            )),
-            include_bytes!(concat!(
-                env!("OUT_DIR"),
-                "/music/la_brise_dun_printemps_lointain.ogg"
-            )),
-            include_bytes!(concat!(
-                env!("OUT_DIR"),
-                "/music/par_dela_lhorizon_qui_nous_separe.ogg"
-            )),
+            include_bytes!("../assets/music/les_feuilles_mortes_racontent_une_histoire.ogg"),
+            include_bytes!("../assets/music/sommes_nous_suffisament_vivants.ogg"),
+            include_bytes!("../assets/music/la_brise_dun_printemps_lointain.ogg"),
+            include_bytes!("../assets/music/par_dela_lhorizon_qui_nous_separe.ogg"),
         ];
 
         shuffle(&mut playlist);

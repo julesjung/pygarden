@@ -5,8 +5,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -31,7 +29,6 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
-      - uses: FedericoCarboni/setup-ffmpeg@v3
       - run: command -v cargo-bundle || cargo install cargo-bundle
       - run: cargo bundle --release
       - uses: actions/upload-artifact@v7
@@ -53,11 +50,8 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-
-      - uses: FedericoCarboni/setup-ffmpeg@v3
-        with:
-          github-token: ${{ github.token }}
       - run: cargo build --release
       - uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: target/release/pygarden.exe
+          path: target/release/PyGarden.exe
