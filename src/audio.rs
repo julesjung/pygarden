@@ -1,55 +1,47 @@
-use std::io::Cursor;
+use macroquad::audio::{PlaySoundParams, play_sound};
+use macroquad::miniquad::date;
+use macroquad::rand::{ChooseRandom, srand};
+use macroquad::time::get_time;
 
-use fastrand::shuffle;
-use kira::sound::streaming::{StreamingSoundData, StreamingSoundHandle};
-use kira::sound::{FromFileError, PlaybackState};
-use kira::{AudioManager, AudioManagerSettings, DefaultBackend};
+use crate::resources::{Assets, Track};
 
-pub struct MusicPlayer {
-    playlist: [&'static [u8]; 4],
+pub struct MusicPlayer<'a> {
+    playlist: Vec<&'a Track>,
     current_song: usize,
-    manager: AudioManager,
-    handle: StreamingSoundHandle<FromFileError>,
+    started_at: f64,
 }
 
-impl MusicPlayer {
-    pub fn new() -> Self {
-        let mut playlist: [&[u8]; _] = [
-            include_bytes!("../assets/music/les_feuilles_mortes_racontent_une_histoire.ogg"),
-            include_bytes!("../assets/music/sommes_nous_suffisament_vivants.ogg"),
-            include_bytes!("../assets/music/la_brise_dun_printemps_lointain.ogg"),
-            include_bytes!("../assets/music/par_dela_lhorizon_qui_nous_separe.ogg"),
-        ];
+impl<'a> MusicPlayer<'a> {
+    pub fn new(assets: &'a Assets) -> Self {
+        let mut playlist: Vec<&Track> = assets.tracks.iter().collect();
 
-        shuffle(&mut playlist);
+        srand(date::now() as u64);
+        playlist.shuffle();
 
-        let mut manager =
-            AudioManager::<DefaultBackend>::new(AudioManagerSettings::default()).unwrap();
-        let music = StreamingSoundData::from_cursor(Cursor::new(playlist[0])).unwrap();
-
-        let handle = manager.play(music).unwrap();
-
-        MusicPlayer {
+        let mut player = MusicPlayer {
             playlist,
             current_song: 0,
-            manager,
-            handle,
-        }
+            started_at: 0.0,
+        };
+        player.play_current();
+        player
     }
 
     pub fn update(&mut self) {
-        if self.handle.state() == PlaybackState::Stopped {
-            self.next_song();
+        if get_time() - self.started_at >= self.playlist[self.current_song].duration {
+            self.current_song = (self.current_song + 1) % self.playlist.len();
+            self.play_current();
         }
     }
 
-    fn next_song(&mut self) {
-        self.current_song += 1;
-        self.current_song %= self.playlist.len();
-
-        let music =
-            StreamingSoundData::from_cursor(Cursor::new(self.playlist[self.current_song])).unwrap();
-
-        self.handle = self.manager.play(music).unwrap();
+    fn play_current(&mut self) {
+        play_sound(
+            &self.playlist[self.current_song].sound,
+            PlaySoundParams {
+                looped: false,
+                volume: 1.0,
+            },
+        );
+        self.started_at = get_time();
     }
 }

@@ -5,9 +5,6 @@ mod data;
 mod plant;
 mod resources;
 
-use std::path::Path;
-
-use directories::ProjectDirs;
 use macroquad::prelude::*;
 use macroquad::ui::{Skin, hash, root_ui, widgets};
 
@@ -83,19 +80,9 @@ async fn main() {
 
     let assets = Assets::load().await;
 
-    #[cfg(target_os = "windows")]
-    let project_dirs = ProjectDirs::from("com", "Jules Jung", "PyGarden").unwrap();
+    let mut data = Data::load();
 
-    #[cfg(not(target_os = "windows"))]
-    let project_dirs = ProjectDirs::from("com", "julesjung", "pygarden").unwrap();
-
-    let data_dir = project_dirs.data_dir();
-    std::fs::create_dir_all(data_dir).unwrap();
-    let save_path = data_dir.join("game.json");
-
-    let mut data = Data::load(&save_path);
-
-    let mut music_player = MusicPlayer::new();
+    let mut music_player = MusicPlayer::new(&assets);
 
     let menu_skin = {
         let ui = root_ui();
@@ -130,7 +117,6 @@ async fn main() {
 
         draw_menu(
             &mut data,
-            &save_path,
             &menu_skin,
             &mut menu_opened,
             &mut show_exit_dialog,
@@ -309,10 +295,7 @@ fn draw_leaf_counter(assets: &Assets, count: u64) {
     );
 }
 
-fn draw_menu<P>(data: &mut Data, save_path: P, skin: &Skin, opened: &mut bool, quit: &mut bool)
-where
-    P: AsRef<Path>,
-{
+fn draw_menu(data: &mut Data, skin: &Skin, opened: &mut bool, quit: &mut bool) {
     if *opened {
         let mut ui = root_ui();
         ui.push_skin(skin);
@@ -323,7 +306,7 @@ where
                     *opened = false;
                 }
                 if ui.button(None, "Enregistrer") {
-                    data.save(save_path).unwrap();
+                    data.save().unwrap();
                 }
                 if ui.button(None, "Quitter") {
                     *quit = true;
