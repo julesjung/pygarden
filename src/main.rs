@@ -5,9 +5,11 @@ mod data;
 mod plant;
 mod resources;
 
+use std::path::Path;
+
 use directories::ProjectDirs;
 use macroquad::prelude::*;
-use macroquad::ui::{hash, root_ui, widgets};
+use macroquad::ui::{Skin, hash, root_ui, widgets};
 
 use crate::audio::MusicPlayer;
 use crate::data::Data;
@@ -69,7 +71,9 @@ async fn main() {
     clear_background(BLACK);
     next_frame().await;
 
-    let mut editor = false;
+    let mut quit = false;
+    let mut show_exit_dialog = false;
+    let mut menu_opened = false;
     let mut hovered_plant: Option<usize> = None;
     let mut selected_plant: Option<usize> = None;
     let mut selected_biome = 0usize;
@@ -93,6 +97,19 @@ async fn main() {
 
     let mut music_player = MusicPlayer::new();
 
+    let menu_skin = {
+        let ui = root_ui();
+        let window_style = ui
+            .style_builder()
+            .color(Color::new(1.0, 1.0, 1.0, 0.6))
+            .build();
+
+        Skin {
+            window_style,
+            ..ui.default_skin()
+        }
+    };
+
     loop {
         draw_background(&assets, selected_biome);
 
@@ -111,27 +128,30 @@ async fn main() {
 
         draw_leaf_counter(&assets, data.leaves);
 
-        if editor {
-            widgets::Window::new(hash!(), vec2(768.0, 0.0), vec2(256.0, 512.0))
-                .label("BABOAB")
-                .titlebar(true)
-                .ui(&mut *root_ui(), |ui| {
-                    if ui.button(None, "Charger") {
-                        data = Data::load(&save_path);
-                    }
-                    if ui.button(None, "Enregistrer") {
-                        data.save(&save_path).unwrap();
-                    }
+        draw_menu(
+            &mut data,
+            &save_path,
+            &menu_skin,
+            &mut menu_opened,
+            &mut show_exit_dialog,
+        );
 
-                    ui.tree_node(hash!(), "Caméra", |ui| {
-                        ui.combo_box(
-                            hash!(),
-                            "Biome",
-                            &["Plaine", "Mer", "Savanne"],
-                            &mut selected_biome,
-                        );
-                    });
-                });
+        if show_exit_dialog {
+            widgets::Window::new(hash!(), vec2(412.0, 349.0), vec2(220.0, 70.0)).ui(
+                &mut *root_ui(),
+                |ui| {
+                    ui.label(None, "Voulez-vous vraiment quitter ?");
+                    ui.separator();
+                    ui.same_line(60.0);
+                    if ui.button(None, "Yes") {
+                        quit = true;
+                    }
+                    ui.same_line(120.0);
+                    if ui.button(None, "No") {
+                        show_exit_dialog = false;
+                    }
+                },
+            );
         }
 
         if let Some(index) = selected_plant {
@@ -206,8 +226,24 @@ async fn main() {
                 }
             }
 
-            if is_key_pressed(KeyCode::F1) {
-                editor = !editor;
+            if is_key_pressed(KeyCode::Escape) {
+                menu_opened = !menu_opened;
+            }
+
+            if is_key_pressed(KeyCode::Right) {
+                selected_biome = match selected_biome {
+                    0 => 1,
+                    1 => 2,
+                    _ => 2,
+                };
+            }
+
+            if is_key_pressed(KeyCode::Left) {
+                selected_biome = match selected_biome {
+                    2 => 1,
+                    1 => 0,
+                    _ => 0,
+                };
             }
 
             if is_mouse_button_pressed(MouseButton::Left) {
@@ -228,6 +264,10 @@ async fn main() {
                     }
                 }
             }
+        }
+
+        if quit {
+            break;
         }
 
         next_frame().await
@@ -269,4 +309,28 @@ fn draw_leaf_counter(assets: &Assets, count: u64) {
             ..Default::default()
         },
     );
+}
+
+fn draw_menu<P>(data: &mut Data, save_path: P, skin: &Skin, opened: &mut bool, quit: &mut bool)
+where
+    P: AsRef<Path>,
+{
+    if *opened {
+        let mut ui = root_ui();
+        ui.push_skin(skin);
+        widgets::Window::new(hash!(), vec2(0.0, 0.0), vec2(1024.0, 768.0))
+            .titlebar(false)
+            .ui(&mut ui, |ui| {
+                if ui.button(None, "Continuer") {
+                    *opened = false;
+                }
+                if ui.button(None, "Enregistrer") {
+                    data.save(save_path).unwrap();
+                }
+                if ui.button(None, "Quitter") {
+                    *quit = true;
+                }
+            });
+        ui.pop_skin();
+    }
 }
