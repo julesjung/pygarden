@@ -54,4 +54,4 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: target/release/PyGarden.exe
+          path: target/release/pygarden.exe
